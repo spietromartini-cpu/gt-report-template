@@ -382,6 +382,15 @@ def build_context(payload: dict) -> dict:
             "mao": eur(v["mao"]), "mao_m2": eur(v["maoPerM2"]),
             "niy": pct(v["netInitialYield"]), "irr": pct(v["irrRiskAdj"]), "target_irr": pct(y["targetIRR"]),
         }
+        # v5.1: GO-Preis (höchster Preis, zu dem die preisabhängigen GO-Regeln erfüllt sind)
+        gp = v.get("goPrice") or {}
+        if gp.get("price"):
+            bind = {"MAO": "limited by the MAO", "SHORTFALL": "limited by the downside rule", "TARGET_PROBABILITY": "limited by the target probability"}
+            need = {"REVIEW_FLAGS": "review flags cleared", "CRITICAL_DATA_GAPS": "critical data gaps closed", "UNCALIBRATED_ANCHOR": "a calibrated yield anchor",
+                    "TITLE_PROCEEDINGS": "title proceedings closed", "NOT_BANKABLE": "bankable financing", "DATA_DEGRADED": "live market data",
+                    "MODEL_UNCERTAINTY_HIGH": "lower model uncertainty", "LENDER_DEBT_RISK_HIGH": "debt risk within lender limits", "SCORE_INCOMPLETE": "missing attributes supplied"}
+            ctx["k"]["go_price"] = eur(gp["price"])
+            ctx["k"]["go_note"] = bind.get(gp.get("binding"), "") + ("; a GO also needs " + ", ".join(need.get(c, c.replace("_", " ").lower()) for c in gp["blockedBy"]) if gp.get("blockedBy") else "")
         pr = y.get("primeRange")
         ctx["y"] = {"prime": pct(y["prime"]), "adjusted": pct(y["adjusted"]), "exit": pct(y["exit"]),
                     "discount": pct(y["discountMarket"]), "target": pct(y["targetIRR"]),
@@ -463,7 +472,7 @@ def build_context(payload: dict) -> dict:
 
 
 def _v5_context(ctx: dict, result: dict, v, engine: dict) -> None:
-    """GRID Engine v5.0: Risikomatrix (P10/P50/P90, VaR 95 %, CVaR 95 %), Refinanzierung, Modellgrenzen, Tornado,
+    """GRID Engine v5.0/5.1: Risikomatrix (P10/P50/P90, VaR 95 %, CVaR 95 %), Refinanzierung, Modellgrenzen, Tornado,
     Mietvertrags-Anatomie, Datenqualität, EPBD, Staatsanleihe, Rechts-Marker und DD-Vorbehalte. Ältere Ergebnisse: Seite entfällt."""
     r = (v or {}).get("risk") or {}
     ctx["v5"] = bool(r.get("metrics"))
@@ -497,14 +506,19 @@ def _v5_context(ctx: dict, result: dict, v, engine: dict) -> None:
     reg = r.get("regimes") or {}
     fr = r.get("financing") or {}
     fi = v.get("financing") or {}
-    ctx["fin_risk"] = [
+    sr = r.get("shortfallRule") or {}
+    if sr.get("rule") == "lender_debt":
+        rule_row = ("Lender rule (debt)", f"limit {pct((sr.get('lenderLimits') or {}).get('maxRefinancingShortfall'), 0)} of paths · {'met' if sr.get('passed') else 'not met'}")
+    elif sr.get("threshold") is not None:
+        rule_row = ("Worst 5 %: actual / limit", f"{pct((r.get('npvToPrice') or {}).get('es05'), 0)} / {pct(sr.get('threshold'), 0)} · {'met' if sr.get('passed') else 'not met'}")
+    else:
+        rule_row = None
+    ctx["fin_risk"] = ([rule_row] if rule_row else []) + [
         ("Paths in the stress regime", pct(reg.get("stressShare"), 0)),
-        ("Probability of target in the stress regime", pct(reg.get("pTargetStress"), 0)),
     ] + ([
         ("Covenant breach (DSCR or LTV)", pct(fr.get("pCovenantBreach"), 0)),
         ("Equity injection needed", pct(fr.get("pEquityInjection"), 0)),
         ("Refinancing shortfall at maturity", pct(fr.get("pRefinancingShortfall"), 0)),
-        ("Injection, 90th percentile (share of equity)", pct(fr.get("injectionToEquityP90"), 0)),
         ("Loan term / DSCR covenant", f"{fi.get('loanTermYears')} years / {fi.get('dscrCovenant')}x"),
     ] if fr else [("Debt", "not modelled (no loan)")])
     ctx["limits"] = [{"name": plabels.get(t["key"], t["key"]), "swing": eur(t.get("swingEur")), "share": pct(t.get("swingToMao"), 1)} for t in (result.get("topLimits") or [])]
