@@ -458,7 +458,87 @@ def build_context(payload: dict) -> dict:
     ctx.setdefault("fin", [])
     ctx.setdefault("deal", [])
     ctx.setdefault("market_data", [])
+    _v5_context(ctx, result, v, engine)
     return ctx
+
+
+def _v5_context(ctx: dict, result: dict, v, engine: dict) -> None:
+    """GRID Engine v5.0: Risikomatrix (P10/P50/P90, VaR 95 %, CVaR 95 %), Refinanzierung, Modellgrenzen, Tornado,
+    Mietvertrags-Anatomie, Datenqualität, EPBD, Staatsanleihe, Rechts-Marker und DD-Vorbehalte. Ältere Ergebnisse: Seite entfällt."""
+    r = (v or {}).get("risk") or {}
+    ctx["v5"] = bool(r.get("metrics"))
+    base = 9 if ctx.get("v4") else 8
+    ctx["pg_v5"] = base
+    ctx["pg_narr"] = base + (1 if ctx["v5"] else 0)
+    ctx["pg_method"] = ctx["pg_narr"] + 1
+    ctx["pg_last"] = ctx["pg_narr"] + 2
+    if not ctx["v5"]:
+        return
+    labels = engine.get("labels") or {}
+    plabels = engine.get("paramLabels") or {}
+    lab = lambda c: labels.get(c, c.replace("_", " ").capitalize())
+    m = r["metrics"]
+
+    def row(name, key, kind="pct"):
+        x = m.get(key)
+        if not x:
+            return None
+        f = (lambda z: "—" if z is None else f"{z:.2f}x") if kind == "x" else (lambda z: pct(z, 1))
+        return {"name": name, "p10": f(x.get("p10")), "p50": f(x.get("p50")), "p90": f(x.get("p90")), "var": f(x.get("var95")), "cvar": f(x.get("cvar95"))}
+
+    ctx["matrix"] = [z for z in [
+        row("NPV at target return / price", "npvToPrice"),
+        row("Break-even price at market rate / price − 1", "breakEvenMarketToPrice"),
+        row("Break-even price at target return / price − 1", "breakEvenTargetToPrice"),
+        row("Unlevered IRR", "unleveredIrr"),
+        row("Levered IRR", "leveredIrr"),
+        row("Lowest annual DSCR", "minDscr", "x"),
+    ] if z]
+    reg = r.get("regimes") or {}
+    fr = r.get("financing") or {}
+    fi = v.get("financing") or {}
+    ctx["fin_risk"] = [
+        ("Paths in the stress regime", pct(reg.get("stressShare"), 0)),
+        ("Probability of target in the stress regime", pct(reg.get("pTargetStress"), 0)),
+    ] + ([
+        ("Covenant breach (DSCR or LTV)", pct(fr.get("pCovenantBreach"), 0)),
+        ("Equity injection needed", pct(fr.get("pEquityInjection"), 0)),
+        ("Refinancing shortfall at maturity", pct(fr.get("pRefinancingShortfall"), 0)),
+        ("Injection, 90th percentile (share of equity)", pct(fr.get("injectionToEquityP90"), 0)),
+        ("Loan term / DSCR covenant", f"{fi.get('loanTermYears')} years / {fi.get('dscrCovenant')}x"),
+    ] if fr else [("Debt", "not modelled (no loan)")])
+    ctx["limits"] = [{"name": plabels.get(t["key"], t["key"]), "swing": eur(t.get("swingEur")), "share": pct(t.get("swingToMao"), 1)} for t in (result.get("topLimits") or [])]
+    g = v.get("guard") or {}
+    status_short = {"UNVERIFIED_ASSUMPTION": "assumption", "MARKET_REPORT": "market", "CLIENT_INPUT": "client", "SECONDARY_SOURCE": "secondary", "POLICY": "policy", "VERIFIED": "verified"}
+    mio = lambda z: "—" if z is None else f"{z / 1e6:.2f}".replace(".", ",")
+    ctx["tornado"] = [{"name": plabels.get(t["key"], t["key"]), "status": status_short.get(t.get("calibrationStatus"), t.get("calibrationStatus")),
+                       "down": mio(t.get("down")), "up": mio(t.get("up")), "swing": mio(t.get("swing"))} for t in (g.get("tornado") or [])[:6]]
+    ctx["guard"] = ("Triggered: " + ", ".join(t["code"].replace("_", " ").lower() for t in g.get("triggers", [])) if g.get("triggered") else "Not triggered") + \
+        f" · share of the offer spread from unverified assumptions {pct(g.get('unverifiedShare'), 0)}"
+    ra = v.get("rentAnatomy") or {}
+    ner = ra.get("ner") or {}
+    bb = ra.get("barbell")
+    ctx["anatomy"] = [
+        ("Lease data", "synthetic profile from summary inputs" if ra.get("synthetic") else f"tenancy schedule, {ra.get('leases')} leases"),
+        ("Expiry cluster (18 months)", "not assessed" if not bb else f"{pct(bb.get('maxShare'), 0)} of rent{' · above limit' if bb.get('flagged') else ''}"),
+        ("Net effective rent, new letting", f"EUR {ner.get('nerPm2')} vs. headline EUR {ner.get('headlinePm2')} per m² ({pct(ner.get('incentiveGap'), 1)} gap" + (f"; market {pct(ner.get('marketIncentiveGap'), 1)})" if ner.get("marketIncentiveGap") is not None else ")")),
+        ("Currency mismatch of tenant", "yes, EUR rent from " + str(ra.get("localCurrency")) + " revenue" if ra.get("fxMismatch") else "none identified"),
+        ("Liquidity regime of the yield anchor", str((v.get("yields") or {}).get("liquidityRegime", "—")).lower()),
+    ]
+    dq = v.get("dataQuality") or {}
+    prov_short = {"OFFICIAL_API": "official API", "UNVERIFIED_ASSUMPTION": "fallback", "COMMERCIAL_FEED": "commercial", "SUBMARKET_BENCHMARK": "benchmark"}
+    ctx["dq"] = [{"series": k, "prov": prov_short.get(it.get("provenance"), it.get("provenance", "")), "period": it.get("period"), "age": "—" if it.get("ageDays") is None else f"{it['ageDays']} d",
+                  "conf": it.get("confidence", "").lower(), "reason": (it.get("reason") or "").replace("_", " ")} for k, it in (dq.get("items") or {}).items()]
+    ctx["dq_degraded"] = bool(dq.get("dataDegraded"))
+    ep = v.get("epbd") or {}
+    cap = ep.get("capex") or {}
+    ctx["epbd"] = f"Energy class {ep.get('energyClass') or 'not provided'} · {'client figure, in the value' if ep.get('basis') == 'client' else 'range without energy audit, not in the value'}: best {eur(cap.get('best'))}, base {eur(cap.get('base'))}, worst {eur(cap.get('worst'))}" if ep else None
+    sv = v.get("sovereign")
+    ctx["sovereign"] = f"Discount rate {pct(sv.get('discountRate'))} vs. {pct(sv.get('yield'))} government bond ({sv.get('currency')}), spread {pct(sv.get('spread'))}. Plausibility check across currencies, not a floor." if sv else None
+    ctx["legal_pending"] = [lab(x["code"]) for x in (result.get("legalMarkers") or [])]
+    ctx["dd"] = [lab(x["code"]) for x in (result.get("ddReservations") or [])]
+    cp = result.get("countryPack") or {}
+    ctx["country_pack"] = f"{cp.get('name', '')} ({cp.get('iso', '')}), {cp.get('status', '')}" if cp else ""
 
 
 def _texts_from_string(s: str) -> dict:

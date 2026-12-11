@@ -344,7 +344,7 @@
     <div>
       <div class="col-label">Simulation (seeded Monte Carlo)</div>
       <table class="data-table">{% for a, b in risk %}<tr><td>{{ a }}</td><td>{{ b }}</td></tr>{% endfor %}</table>
-      <div class="note" style="margin-top:8px;">Paths draw lease renewals, void and letting periods, market rent growth, the exit yield (negatively correlated with rent growth), the exit year (9, 10 or 11) and tenant default. Each path is valued at the target return of the stated strategy. Same input, same result.</div>
+      <div class="note" style="margin-top:8px;">Paths draw lease renewals, void and letting periods, market rent growth, the exit yield (negatively correlated with rent growth), the exit year (9, 10 or 11) and tenant default{% if v5 %}, plus interest rate, exchange rate and permit delay as correlated factors and a stress regime (see page {{ pg_v5 }}){% endif %}. Each path is valued at the target return of the stated strategy. Same input, same result.</div>
       <div class="col-label" style="margin-top:16px;">Transaction &amp; Taxes</div>
       <table class="data-table">{% for a, b in deal %}<tr><td>{{ a }}</td><td>{{ b }}</td></tr>{% endfor %}</table>
     </div>
@@ -361,6 +361,42 @@
 </div>
 
 {% endif %}
+{% if v5 %}
+{# ═════════ PAGE 9 (v5) — RISK MATRIX, MODEL LIMITS & DATA QUALITY ═════════ #}
+<div class="page">
+  <div class="eyebrow">Risk Matrix &amp; Model Governance</div>
+  <h2 class="h-page">Risk Matrix <em>&amp; Model Limits</em></h2>
+  <div class="divider"></div>
+  <div class="col-label">Percentiles across simulated paths</div>
+  <table class="grid-table"><tr><th>Measure</th><th>P10</th><th>P50</th><th>P90</th><th>VaR 95 %</th><th>CVaR 95 %</th></tr>
+  {% for r in matrix %}<tr><td>{{ r.name }}</td><td>{{ r.p10 }}</td><td>{{ r.p50 }}</td><td>{{ r.p90 }}</td><td>{{ r.var }}</td><td>{{ r.cvar }}</td></tr>{% endfor %}</table>
+  <div class="note" style="margin-top:6px;">VaR 95 % = 5th percentile; CVaR 95 % = mean of the worst 5 % of paths. Six correlated factors (market rent growth, exit yield, interest rate, void and default, permit delay, exchange rate) in a normal and a stress regime with fat tails. Correlations and regime parameters are unverified assumptions.</div>
+  <div class="two-col" style="margin-top:12px;">
+    <div>
+      <div class="col-label">Stress &amp; refinancing</div>
+      <table class="data-table">{% for a, b in fin_risk %}<tr><td>{{ a }}</td><td>{{ b }}</td></tr>{% endfor %}</table>
+      <div class="col-label" style="margin-top:12px;">Model limits for this deal</div>
+      <table class="data-table">{% for l in limits %}<tr><td>{{ l.name }}</td><td>{{ l.swing }} ({{ l.share }} of MAO)</td></tr>{% endfor %}</table>
+      <div class="note" style="margin-top:6px;">The three unverified assumptions that move the maximum offer most between their low and high case (±25 %). {{ guard }}.</div>
+      <div class="col-label" style="margin-top:12px;">Rent anatomy</div>
+      <table class="data-table">{% for a, b in anatomy %}<tr><td>{{ a }}</td><td>{{ b }}</td></tr>{% endfor %}</table>
+    </div>
+    <div>
+      <div class="col-label">Sensitivity of the maximum offer</div>
+      <table class="grid-table"><tr><th>Assumption</th><th>Status</th><th>MAO if lower (EUR m)</th><th>MAO if higher (EUR m)</th></tr>
+      {% for t in tornado %}<tr><td>{{ t.name }}</td><td class="muted">{{ t.status }}</td><td>{{ t.down }}</td><td>{{ t.up }}</td></tr>{% endfor %}</table>
+      <div class="col-label" style="margin-top:12px;">Market data quality{% if dq_degraded %} · degraded{% endif %}</div>
+      <table class="grid-table"><tr><th>Series</th><th>Source class</th><th>Period</th><th>Age</th><th>Confidence</th></tr>
+      {% for d in dq %}<tr><td>{{ d.series }}</td><td class="muted">{{ d.prov }}</td><td>{{ d.period }}</td><td>{{ d.age }}</td><td>{{ d.conf }}{% if d.reason %} · {{ d.reason }}{% endif %}</td></tr>{% endfor %}</table>
+      {% if epbd %}<div class="note" style="margin-top:8px;"><b>EU buildings directive (EPBD):</b> {{ epbd }}. National thresholds pending legal verification.</div>{% endif %}
+      {% if sovereign %}<div class="note" style="margin-top:6px;"><b>Sovereign anchor:</b> {{ sovereign }}</div>{% endif %}
+    </div>
+  </div>
+  {% if dd or legal_pending %}<div class="note" style="margin-top:8px;">{% if dd %}<b>Due-diligence reservations:</b> {{ dd | join('; ') }}. {% endif %}{% if legal_pending %}<b>[PENDING_LEGAL_VERIFICATION]</b> {{ legal_pending | join('; ') }}.{% endif %}</div>{% endif %}
+  <div class="footer"><span>GT Global Estates &amp; Capital &middot; {{ country_pack }}</span><span>Page {{ pg_v5 }}</span></div>
+</div>
+
+{% endif %}
 {# ═════════ PAGE 7 — EXECUTIVE NARRATIVE ═════════ #}
 <div class="page page-dark">
   <div class="eyebrow">Strategic Intelligence Report</div>
@@ -371,7 +407,7 @@
     <div style="font-family:'Cormorant Garamond',serif; font-size:16pt; font-style:italic; color:#8A6A2E;">Pietro Martini</div>
     <div style="font-size:5.5pt; letter-spacing:0.2em; color:#6E7788;">FOUNDER &amp; CEO &middot; GT GLOBAL ESTATES</div>
   </div>
-  <div class="footer"><span>{{ title }}</span><span>Page {{ 9 if v4 else 8 }}</span></div>
+  <div class="footer"><span>{{ title }}</span><span>Page {{ pg_narr }}</span></div>
 </div>
 
 {# ═════════ PAGE 8 — METHODOLOGY & DISCLAIMER ═════════ #}
@@ -415,7 +451,7 @@
       <div class="note" style="margin-top:10px;">{{ engine_version }} &middot; parameters {{ params_version }} &middot; analysis of {{ analysis_date }}, dossier of {{ date }}. {% if v4 %}Status “market” = broker research; “secondary” = published secondary source; “policy” = GT decision rule; “descriptive” = used only for the descriptive title index; “assumption” = model default without a published source. Verified and live values are not listed.{% else %}Status “market” = broker research; “manuscript” = earlier model parameter, not calibrated; “assumption” = model default.{% endif %}</div>
     </div>
   </div>
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page {{ 10 if v4 else 9 }}</span></div>
+  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page {{ pg_method }}</span></div>
 </div>
 
 {# ═════════ PAGE 9 — CLIENT STATEMENTS ═════════ #}
@@ -429,7 +465,7 @@
     {% for a in answers %}<tr><td style="width:46%;">{{ a.question }}</td><td style="text-align:left; padding-left:10px;">{{ a.answer }}</td></tr>{% endfor %}
   </table>
   {% if answers_more %}<div class="note" style="margin-top:8px;">+ {{ answers_more }} further answers, available on request.</div>{% endif %}
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page {{ 11 if v4 else 10 }}</span></div>
+  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page {{ pg_last }}</span></div>
 </div>
 {% endif %}
 
