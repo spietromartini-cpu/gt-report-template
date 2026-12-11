@@ -1,7 +1,8 @@
 """
 GT Global Estates — GRID Dossier (Commercial / Industrial & Logistics)
 GRID = Geospatial Risk & Investment Decisioning · GRID Engine (Software) · GRID Value Model (Bewertungsmethode)
-Entscheidungslogik: TRI (Titelrisiko-Index), VETO (Veto-Prüfung), MAO (maximales Gebot).
+Entscheidungslogik (v4.0, 11.12.2026): VETO (Veto-Prüfung), MAO (maximales Gebot) und Risikoschicht (Zielerreichung,
+Expected Shortfall). Der TRI ist nur noch beschreibend. Ältere Ergebnisse (v3.x) werden weiter gerendert.
 
 POST /generate-dossier  (Header x-api-key = DOSSIER_API_KEY, Pflicht)
 Body: multipart/form-data mit den Feldern engine (= renderEngineJson aus /api/engine mode "dossier")
@@ -61,21 +62,21 @@ THEORY = {
     "COM": ("Location Economics", "Location economics &middot; Alonso / Glaeser / Sassen"),
     "IND": ("Location and Flows", "Location and flows &middot; Weber / Castells / Rodrigue"),
 }
-SCORE_PARTS = {
-    "COM": [("transit", "Public transport (1 km)", 30), ("metro", "Metro distance", 15), ("certification", "ESG certification", 15),
-            ("energy", "Energy class", 15), ("covenant", "Tenant covenant", 15), ("concentration", "Tenant concentration", 10)],
-    "IND": [("route", "Truck route to motorway", 25), ("clearHeight", "Clear height", 15), ("floorLoad", "Floor load", 10),
-            ("docks", "Docks per 1,000 m²", 10), ("yard", "Yard depth", 10), ("power", "Power capacity", 10),
-            ("esfr", "ESFR sprinklers", 8), ("rail", "Rail siding (bonus)", 7), ("expansion", "Expansion land (bonus)", 5)],
+SCORE_PARTS = {  # v4.0; bei älteren Ergebnissen gelten die Höchstwerte aus result.score.max
+    "COM": [("transit", "Public transport (1 km)", 40), ("metro", "Metro distance", 20), ("certification", "ESG certification", 20),
+            ("energy", "Energy class", 20)],
+    "IND": [("route", "Truck route to motorway", 29), ("clearHeight", "Clear height (critical)", 17), ("floorLoad", "Floor load (critical)", 11),
+            ("docks", "Docks per 1,000 m² (critical)", 11), ("yard", "Yard depth", 11), ("power", "Power capacity", 11),
+            ("esfr", "ESFR sprinklers", 10)],
 }
 TRI_LABELS = [("H", "Ownership history density"), ("J", "Legal friction"), ("K", "Cadastre quality"),
               ("D", "Technical documentation"), ("SRI", "Seismic residual risk")]
 CODE_LABELS = {
     "PROFILE_NOT_ELIGIBLE": "Profile not eligible for this asset class",
     "DUAL_OWNERSHIP": "Conflicting ownership titles",
-    "SEISMIC_RS1": "Seismic class RS I",
+    "SEISMIC_RS1": "Seismic class RS I (renting and use restrictions, Law 212/2022)",
     "SEISMIC_RS2_COMMERCIAL": "Seismic class RS II (commercial)",
-    "LEGAL_PROCEEDINGS": "Restitution / supreme court proceedings",
+    "LEGAL_PROCEEDINGS": "In-kind restitution claim or supreme court proceedings",
     "ISU_MISSING": "Fire safety permit (ISU) missing",
     "PUZ_INCOMPATIBLE": "Zoning (PUZ) incompatible",
     "HGV_ACCESS_RESTRICTED": "Access below 40 t",
@@ -106,6 +107,8 @@ CODE_LABELS = {
 GATE_CHECKS = [  # (Label, Veto-/Prüf-Codes, Lücken-Codes, nur für Assetklasse)
     ("Ownership title", ["DUAL_OWNERSHIP"], None, None),
     ("Court / restitution", ["LEGAL_PROCEEDINGS"], None, None),
+    ("Building right (superficies)", ["SUPERFICIES"], ["SUPERFICIES_TERM_UNKNOWN"], None),
+    ("Technical knock-out (height, floor load, docks)", ["TECH_KO"], ["CLEAR_HEIGHT_UNKNOWN", "FLOOR_LOAD_UNKNOWN", "DOCKS_UNKNOWN"], "IND"),
     ("Land book & third-party rights", ["NOT_IN_LAND_BOOK", "THIRD_PARTY_RIGHTS"], ["LEGAL_UNKNOWN"], None),
     ("Building permit & works", ["PERMIT_MISSING", "UNPERMITTED_WORKS"], ["PERMIT_UNKNOWN"], None),
     ("Seismic class", ["SEISMIC_RS1", "SEISMIC_RS2_COMMERCIAL"], ["SEISMIC_UNKNOWN"], None),
@@ -207,6 +210,8 @@ def build_context(payload: dict) -> dict:
     score_rows = []
     for key, lbl, mx in SCORE_PARTS[ac]:
         mx = maxp.get(key, mx)
+        if not mx:
+            continue
         pts = parts.get(key, 0) or 0
         score_rows.append({"label": lbl, "points": f"{pts:g}", "max": mx, "pct": max(0, min(100, round(pts / mx * 100)))})
 
@@ -216,6 +221,7 @@ def build_context(payload: dict) -> dict:
     weights = tri.get("weights") or {}
     tri_rows = [{"label": lbl, "score": f"{comps.get(k, 0):.1f}", "weight": f"{weights.get(k, 0):.3f}"} for k, lbl in TRI_LABELS]
     tri_limit = "5.5 (institutional)" if inp["profile"] == "institutional" else "3.5 (private)"
+    tri_descriptive = bool(tri.get("descriptive"))
 
     # Veto-Gate
     code_of = lambda x: x if isinstance(x, str) else x.get("code")
@@ -292,7 +298,10 @@ def build_context(payload: dict) -> dict:
         "theory_label": THEORY[ac][1].replace("&middot;", "·"),
         "score": {"value": f"{result['score']['value']:g}", "rows": score_rows,
                   "unknown": result["score"].get("unknownPoints") or 0},
-        "tri": {"value": f"{tri.get('value', 0):.2f}", "rows": tri_rows, "limit": tri_limit},
+        "tri": {"value": f"{tri.get('value', 0):.2f}", "rows": tri_rows, "limit": tri_limit, "descriptive": tri_descriptive},
+        "ai_disclosure": engine.get("aiDisclosure") or "",
+        "avm_notice": engine.get("avmNotice") or "",
+        "v4": bool(v and v.get("risk")),
         "gate_rows": gate_rows,
         "flags": flags,
         "gaps": gaps,
@@ -394,6 +403,48 @@ def build_context(payload: dict) -> dict:
         s = v["scenarios"]
         ctx["scen"] = [{"name": n, "mao": eur(s[k]["mao"]), "irr": pct(s[k]["irrRiskAdj"]), "exit": eur(s[k]["exitValue"])}
                        for k, n in [("base", "Base"), ("downside", "Downside"), ("upside", "Upside")]]
+        # v4.0: Bewertungsband in Prozent statt Renditeband, Risikoschicht, Finanzierung, Transaktion, Titelereignis
+        if rng.get("bandPct") is not None:
+            ctx["val"]["band"] = f"±{round(rng['bandPct'] * 100)} %"
+        ctx["val"]["up_shift"] = f"{round(v.get('griExitYieldShiftDownside', 0) * 10000 / 2)} bp"
+        if v.get("risk"):
+            r, fi, aq, bt, ti = v["risk"], v.get("financing") or {}, v.get("acquisition") or {}, v.get("buildingTax") or {}, v.get("title") or {}
+            irr = r.get("irr") or {}
+            npv = r.get("npvToPrice") or {}
+            ctx["k"]["p_target"] = pct(r.get("pTarget"), 0)
+            ctx["val"]["gross"] = eur(v.get("grossValue"))
+            ctx["val"]["rates"] = " / ".join(pct(x) for x in (y.get("discountByHorizon") or {}).values())
+            ctx["risk"] = [
+                ("Probability of reaching the target return", pct(r.get("pTarget"), 0)),
+                ("Probability of reaching the market discount rate", pct(r.get("pMarketRate"), 0)),
+                ("Probability of a negative IRR", pct(r.get("pLoss"), 0)),
+                ("IRR 5th / 50th / 95th percentile", f"{pct(irr.get('q05'), 1) if irr.get('q05') is not None else 'below 0'} / {pct(irr.get('q50'), 1)} / {pct(irr.get('q95'), 1)}"),
+                ("Expected shortfall, worst 5 % (NPV / price)", pct(npv.get("es05"), 1)),
+                ("Simulated paths", f"{r.get('paths', 0):,}"),
+            ]
+            ctx["fin"] = [
+                ("Interest rate", f"{pct(fi.get('interestRate'))} ({'client' if fi.get('rateSource') == 'client' else '3M EURIBOR ' + pct(fi.get('euribor3m')) + ' + assumed margin'})"),
+                ("Maximum loan (binding)", f"{eur(fi.get('maxLoan'))} ({fi.get('binding')})"),
+                ("Loan used / LTV on price", f"{eur(fi.get('loan'))} / {pct(fi.get('ltvOnPrice'), 0)}"),
+                ("DSCR year 1 / debt yield", f"{fi.get('dscrYear1') if fi.get('dscrYear1') is not None else '—'} / {pct(fi.get('debtYield'))}"),
+                ("Levered IRR (10 years)", pct(fi.get("leveredIrr"))),
+                ("Bankable as it stands", "yes" if fi.get("bankable") else "no — equity bridge needed"),
+            ]
+            ctx["deal"] = [
+                ("Deal structure", "Share deal" if aq.get("deal") == "share" else "Asset deal"),
+                ("Purchaser's costs at asking price", f"{eur(aq.get('atAskingPrice'))} ({pct(aq.get('rateAtAskingPrice'))})"),
+                ("Latent tax (share deal)", "—" if aq.get("dtl") is None else f"{eur(aq.get('dtl'))}, {eur(aq.get('dtlRecognised'))} deducted"),
+                ("Local building tax p.a.", f"{eur(bt.get('annual'))} ({'client figure' if bt.get('basis') == 'client' else 'estimated at ' + pct(bt.get('rate'), 1)})"),
+                ("Tenant covenant (expected rent loss vs. market)", f"{(v.get('tenantCredit') or {}).get('covenant', '—')} ({pct((v.get('tenantCredit') or {}).get('expectedLossOnRent'), 1)})"),
+            ]
+            if ti.get("event"):
+                ctx["deal"].append(("Title event: break-even probability", f"{pct(ti.get('breakEvenProbability'), 0)} ({ti.get('event').replace('_', ' ')})"))
+            md = v.get("marketData") or {}
+            ctx["market_data"] = [(k2, (f"{it['value']:.4f}" if k2 == "eurRon" else pct(it["value"])) + f" · {it.get('period', '')} · {it.get('status', '')}")
+                                  for k2, it in md.items() if isinstance(it, dict) and it.get("value") is not None]
+            ec = v.get("externalCheck")
+            if ec:
+                ctx["deal"].append(("Calibrated rate vs. audited office valuations", f"{pct(ec.get('calibratedRate'))} vs. {pct(ec['discountRateRange'][0])}–{pct(ec['discountRateRange'][1])} ({'inside' if ec.get('inRange') else 'outside'})"))
     else:
         na = "—"
         ctx["k"] = {"asking": eur(inp["price"]), "asking_m2": na, "market_value": na, "has_comp": False, "mao": "VETO",
@@ -403,6 +454,10 @@ def build_context(payload: dict) -> dict:
         ctx["cf"] = None
         ctx["val"] = {}
         ctx["scen"] = []
+    ctx.setdefault("risk", [])
+    ctx.setdefault("fin", [])
+    ctx.setdefault("deal", [])
+    ctx.setdefault("market_data", [])
     return ctx
 
 
