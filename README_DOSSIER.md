@@ -31,3 +31,6 @@ Zahlen kommen nur aus `engine.resultJson`. Texte werden als reiner Text behandel
 
 ## Stand 23.11.2026 (GRID v3.3)
 Automatische Standortprüfungen zeigen zusätzlich „Natura 2000 (EEA)“ und „Seismic ag / TC (P100-1/2013, indicative)“, sofern die Engine diese Daten liefert; die Quellenliste kennt `osm_local`, `eea_natura2000` und `p100_seismic`. Ältere Engine-Antworten ohne diese Felder werden unverändert dargestellt.
+
+## Stand 12.12.2026 (GRID v5.2)
+Liefert die Engine `valuation.presentation.mode = "corridor"` (Deviation Guard oder illiquider Markt), zeigt das Dossier Marktwert und MAO als gerundete Korridore (z. B. „EUR 10.7–14.6 m“), den GO-Preis als „about EUR … m“ und die Szenario-MAO gerundet. Ältere Engine-Antworten ohne `presentation` werden unverändert dargestellt.

@@ -141,6 +141,19 @@ def eur(n):
     return "EUR " + f"{round(n):,}".replace(",", ".")
 
 
+def eur_m(n):
+    # v5.2: gerundete Korridorwerte (Vielfache von 100.000 €) in Millionen
+    if n is None:
+        return "—"
+    return f"{n / 1e6:.1f}" if n < 1e8 else f"{n / 1e6:.0f}"
+
+
+def corridor(c):
+    if not c:
+        return "—"
+    return f"EUR {eur_m(c.get('low'))}–{eur_m(c.get('high'))}\u00a0m"
+
+
 def num(n):
     return "—" if n is None else f"{round(n):,}".replace(",", ".")
 
@@ -415,13 +428,31 @@ def build_context(payload: dict) -> dict:
         # v4.0: Bewertungsband in Prozent statt Renditeband, Risikoschicht, Finanzierung, Transaktion, Titelereignis
         if rng.get("bandPct") is not None:
             ctx["val"]["band"] = f"±{round(rng['bandPct'] * 100)} %"
+        # v5.2: Wertkorridor statt Euro-Punktwert, wenn der Deviation Guard auslöst oder der Markt illiquide ist
+        pres = v.get("presentation") or {}
+        if pres.get("mode") == "corridor":
+            why = {"DEVIATION_GUARD": "asset deviates strongly from the reference asset", "ILLIQUID_MARKET": "no transactions observed in this segment"}
+            reason = " and ".join(why.get(c, c) for c in pres.get("reasons", []))
+            mvc, mac = pres.get("marketValue"), pres.get("maximumAllowableOffer")
+            ctx["corridor"] = {"reason": reason, "mv_half": f"±{round(pres.get('marketValueHalfWidth', 0) * 100)} %",
+                               "mao_half": f"±{pres.get('maoHalfWidth', 0) * 100:.1f} %"}
+            ctx["k"]["market_value"] = corridor(mvc)
+            ctx["k"]["mao"] = corridor(mac)
+            ctx["k"]["range"] = ctx["corridor"]["mv_half"] + " valuation band"
+            ctx["val"]["market"] = corridor(mvc)
+            ctx["val"]["mao"] = corridor(mac)
+            ctx["val"]["range"] = corridor(mvc)
+            ctx["val"]["income"] = "see market value range"
+            if ctx["k"].get("go_price") and pres.get("goPriceApprox"):
+                ctx["k"]["go_price"] = "about EUR " + eur_m(pres["goPriceApprox"]) + "\u00a0m"
+            ctx["scen"] = [dict(r, mao="about EUR " + eur_m(round(s[k]["mao"] / 1e5) * 1e5) + "\u00a0m") for r, k in zip(ctx["scen"], ["base", "downside", "upside"])]
         ctx["val"]["up_shift"] = f"{round(v.get('griExitYieldShiftDownside', 0) * 10000 / 2)} bp"
         if v.get("risk"):
             r, fi, aq, bt, ti = v["risk"], v.get("financing") or {}, v.get("acquisition") or {}, v.get("buildingTax") or {}, v.get("title") or {}
             irr = r.get("irr") or {}
             npv = r.get("npvToPrice") or {}
             ctx["k"]["p_target"] = pct(r.get("pTarget"), 0)
-            ctx["val"]["gross"] = eur(v.get("grossValue"))
+            ctx["val"]["gross"] = "range only, see market value" if (v.get("presentation") or {}).get("mode") == "corridor" else eur(v.get("grossValue"))
             ctx["val"]["rates"] = " / ".join(pct(x) for x in (y.get("discountByHorizon") or {}).values())
             ctx["risk"] = [
                 ("Probability of reaching the target return", pct(r.get("pTarget"), 0)),

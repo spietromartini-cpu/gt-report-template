@@ -119,8 +119,8 @@
   <div class="divider"></div>
   <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;">
     <div class="card"><div class="col-label">Asking Price</div><div class="num-xl">{{ k.asking }}</div><div class="note" style="margin-top:6px;">{{ k.asking_m2 }} / m²</div></div>
-    <div class="card"><div class="col-label">Market Value Indication</div><div class="num-xl">{{ k.market_value }}</div><div class="note" style="margin-top:6px;">{% if v4 %}Band {{ k.range }} &middot; income approach; comparables as a check only{% else %}Range {{ k.range }} &middot; income approach{{ ', reconciled with comparables' if k.has_comp else '' }}{% endif %}</div></div>
-    <div class="card"><div class="col-label">Maximum Allowable Offer</div><div class="num-xl gold">{{ k.mao }}</div><div class="note" style="margin-top:6px;">{{ k.mao_m2 }} / m² &middot; {{ profile_label }}{% if k.go_price %}<br>GO price {{ k.go_price }} &middot; {{ k.go_note }}{% endif %}</div></div>
+    <div class="card"><div class="col-label">Market Value Indication</div><div class="num-xl">{{ k.market_value }}</div><div class="note" style="margin-top:6px;">{% if corridor %}Range ({{ corridor.mv_half }} valuation band), shown because: {{ corridor.reason }}{% elif v4 %}Band {{ k.range }} &middot; income approach; comparables as a check only{% else %}Range {{ k.range }} &middot; income approach{{ ', reconciled with comparables' if k.has_comp else '' }}{% endif %}</div></div>
+    <div class="card"><div class="col-label">Maximum Allowable Offer</div><div class="num-xl gold">{{ k.mao }}</div><div class="note" style="margin-top:6px;">{% if corridor %}Range {{ corridor.mao_half }} from the working assumptions{% else %}{{ k.mao_m2 }} / m²{% endif %} &middot; {{ profile_label }}{% if k.go_price %}<br>GO price {{ k.go_price }} &middot; {{ k.go_note }}{% endif %}</div></div>
   </div>
   <div style="margin-top:14px; display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:14px;">
     <div class="card-sm"><div class="col-label">Net Initial Yield</div><div class="num-md">{{ k.niy }}</div></div>
