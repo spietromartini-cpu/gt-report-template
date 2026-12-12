@@ -25,7 +25,7 @@ dossier_grid.register(app)
 
 class InvestmentReportGenerator:
     """
-    GT Global Estates — GRID PDF Generator (Bericht v2.1, Wohnen; Dossier: dossier_grid.py)
+    GT Infrastructure & Capital — GRID PDF Generator (Bericht v2.1, Wohnen; Dossier: dossier_grid.py)
     Placeholders: [[key]] syntax. Replaced from Gemini AI / Make.com data.
     """
 

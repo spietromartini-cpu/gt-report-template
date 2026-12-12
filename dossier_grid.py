@@ -1,5 +1,5 @@
 """
-GT Global Estates — GRID Dossier (Commercial / Industrial & Logistics)
+GT Infrastructure & Capital — GRID Dossier (Commercial / Industrial & Logistics)
 GRID = Geospatial Risk & Investment Decisioning · GRID Engine (Software) · GRID Value Model (Bewertungsmethode)
 Entscheidungslogik (v4.0, 11.12.2026): VETO (Veto-Prüfung), MAO (maximales Gebot) und Risikoschicht (Zielerreichung,
 Expected Shortfall). Der TRI ist nur noch beschreibend. Ältere Ergebnisse (v3.x) werden weiter gerendert.

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
-  /* GRID-Dossier · Design aus investment_report_en.html (GT Global Estates & Capital), helles Druckdesign Navy & Gold (27.11.2026) */
+  /* GRID-Dossier · Design aus investment_report_en.html (GT Infrastructure & Capital), helles Druckdesign Navy & Gold (27.11.2026) */
   @page { size: A4; margin: 0mm; }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Montserrat', sans-serif; background-color: #F7F5F0; color: #1B2A44; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -84,18 +84,18 @@
     <div style="font-size:6.5pt; font-weight:700; color:#8A6A2E; letter-spacing:0.3em;">GRID &middot; GEOSPATIAL RISK &amp; INVESTMENT DECISIONING</div>
     <div style="text-align:right;">
       <span class="monogram"><b>G&amp;T</b></span><br>
-      <span style="font-size:5.5pt; color:#6E7788; letter-spacing:0.25em;">GLOBAL ESTATES &amp; CAPITAL</span>
+      <span style="font-size:5.5pt; color:#6E7788; letter-spacing:0.25em;">INFRASTRUCTURE &amp; CAPITAL</span>
     </div>
   </div>
   <div style="margin-top:160px;">
-    <h1 style="font-family:'Cormorant Garamond',serif; font-size:48pt; font-weight:300; line-height:0.95;">GT GLOBAL<br><span style="color:#8A6A2E; font-style:italic;">ESTATES</span></h1>
+    <h1 style="font-family:'Cormorant Garamond',serif; font-size:48pt; font-weight:300; line-height:0.95;">GT INFRASTRUCTURE<br><span style="color:#8A6A2E; font-style:italic;">&amp; CAPITAL</span></h1>
     <div style="width:70px; height:1px; background:#B7954E; margin:35px 0;"></div>
     <h2 style="font-family:'Cormorant Garamond',serif; font-size:30pt; font-weight:300; margin-bottom:22px;">{{ title }}</h2>
     <div style="font-size:8.5pt; font-weight:300; color:rgba(27,42,68,.9); margin-bottom:45px; letter-spacing:0.05em;">GRID Dossier &middot; {{ asset_label }} &middot; GRID Value Model</div>
     <div style="font-size:6.5pt; letter-spacing:0.25em; text-transform:uppercase; color:#6E7788; margin-bottom:10px;">Prepared Exclusively For</div>
     <div style="font-family:'Cormorant Garamond',serif; font-size:22pt; color:#8A6A2E;">{{ client_name }}</div>
   </div>
-  <div class="footer"><span>GT Global Estates &amp; Capital &middot; GRID Engine</span><span>{{ date }} &middot; Ref. {{ ref }}</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital &middot; GRID Engine</span><span>{{ date }} &middot; Ref. {{ ref }}</span></div>
 </div>
 
 {# ═════════ PAGE 2 — EXECUTIVE SUMMARY ═════════ #}
@@ -136,7 +136,7 @@
   <div class="divider"></div>
   <div class="col-label">Investment Recommendation</div>
   <div class="body-text" style="border-left:2px solid {{ verdict.color }}; padding-left:16px;">{% for p in t.recommendation %}<p>{{ p }}</p>{% endfor %}</div>
-  <div class="note" style="margin-top:14px; border:1px solid rgba(183,149,78,.3); padding:10px 12px;"><span class="gold" style="font-weight:700; letter-spacing:0.12em;">DECISION AID, NOT ADVICE.</span> This dossier supports, but does not replace, your own due diligence and professional advice. It is not a valuation under ANEVAR or RICS standards and not investment, legal or tax advice. Please discuss any purchase decision in a personal consultation with GT Global Estates &amp; Capital.{% if avm_notice %} {{ avm_notice }}{% endif %}</div>
+  <div class="note" style="margin-top:14px; border:1px solid rgba(183,149,78,.3); padding:10px 12px;"><span class="gold" style="font-weight:700; letter-spacing:0.12em;">DECISION AID, NOT ADVICE.</span> This dossier supports, but does not replace, your own due diligence and professional advice. It is not a valuation under ANEVAR or RICS standards and not investment, legal or tax advice. Please discuss any purchase decision in a personal consultation with GT Infrastructure &amp; Capital.{% if avm_notice %} {{ avm_notice }}{% endif %}</div>
   <div class="footer"><span>Report for {{ client_name }}</span><span>Page 2</span></div>
 </div>
 
@@ -192,7 +192,7 @@
       </table>
     </div>
   </div>
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page 3</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital</span><span>Page 3</span></div>
 </div>
 
 
@@ -214,7 +214,7 @@
       <div class="note" style="margin-top:8px;">Physical data as stated by the client unless marked as automated; not verified on site.</div>
     </div>
   </div>
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page 4</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital</span><span>Page 4</span></div>
 </div>
 
 {# ═════════ PAGE 5 — OWNERSHIP PALIMPSEST ═════════ #}
@@ -238,7 +238,7 @@
       {% endif %}
     </div>
   </div>
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page 5</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital</span><span>Page 5</span></div>
 </div>
 
 {# ═════════ PAGE 6 — VETO GATE & TRI ═════════ #}
@@ -271,7 +271,7 @@
   <div class="body-text">{% for p in t.risk_commentary %}<p>{{ p }}</p>{% endfor %}</div>
   {% if gaps %}<div class="col-label" style="margin-top:16px;">Open Due-Diligence Points</div>
   <div class="body-text">{{ gaps | join(' · ') }}</div>{% endif %}
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page 6</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital</span><span>Page 6</span></div>
 </div>
 
 {# ═════════ PAGE 7 — VALUATION ═════════ #}
@@ -331,7 +331,7 @@
   {% else %}
   <div class="body-text"><p>No valuation was calculated because a binary veto criterion applies. See page 6.</p></div>
   {% endif %}
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page 7</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital</span><span>Page 7</span></div>
 </div>
 
 {% if v4 %}
@@ -357,7 +357,7 @@
       <div class="note" style="margin-top:6px;">live = retrieved from the ECB Data Portal or the National Bank of Romania at the time of the analysis; fallback = dated value from the parameter file because the source did not respond.</div>{% endif %}
     </div>
   </div>
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page 8</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital</span><span>Page 8</span></div>
 </div>
 
 {% endif %}
@@ -393,7 +393,7 @@
     </div>
   </div>
   {% if dd or legal_pending %}<div class="note" style="margin-top:8px;">{% if dd %}<b>Due-diligence reservations:</b> {{ dd | join('; ') }}. {% endif %}{% if legal_pending %}<b>[PENDING_LEGAL_VERIFICATION]</b> {{ legal_pending | join('; ') }}.{% endif %}</div>{% endif %}
-  <div class="footer"><span>GT Global Estates &amp; Capital &middot; {{ country_pack }}</span><span>Page {{ pg_v5 }}</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital &middot; {{ country_pack }}</span><span>Page {{ pg_v5 }}</span></div>
 </div>
 
 {% endif %}
@@ -405,7 +405,7 @@
   <div class="serif-text">{% for p in t.narrative %}<p>{{ p }}</p>{% endfor %}</div>
   <div style="margin-top:22px; text-align:right;">
     <div style="font-family:'Cormorant Garamond',serif; font-size:16pt; font-style:italic; color:#8A6A2E;">Pietro Martini</div>
-    <div style="font-size:5.5pt; letter-spacing:0.2em; color:#6E7788;">FOUNDER &amp; CEO &middot; GT GLOBAL ESTATES</div>
+    <div style="font-size:5.5pt; letter-spacing:0.2em; color:#6E7788;">FOUNDER &amp; CEO &middot; GT INFRASTRUCTURE &amp; CAPITAL</div>
   </div>
   <div class="footer"><span>{{ title }}</span><span>Page {{ pg_narr }}</span></div>
 </div>
@@ -420,18 +420,18 @@
       <div class="col-label">Methodological Foundation</div>
       <div class="body-text">
         {% if v4 %}
-        <p>This dossier applies the GRID Value Model 4.0 (GRID = Geospatial Risk &amp; Investment Decisioning), developed by Pietro Martini (GT Global Estates &amp; Capital) and computed by the GRID Engine. A non-compensatory veto gate is checked first; if a knock-out criterion applies, no value is calculated. Otherwise the engine projects monthly expected cash flows with lease events, breaks, rent-free periods, tenant default and re-letting costs, and discounts them monthly.</p>
+        <p>This dossier applies the GRID Value Model 4.0 (GRID = Geospatial Risk &amp; Investment Decisioning), developed by Pietro Martini (GT Infrastructure &amp; Capital) and computed by the GRID Engine. A non-compensatory veto gate is checked first; if a knock-out criterion applies, no value is calculated. Otherwise the engine projects monthly expected cash flows with lease events, breaks, rent-free periods, tenant default and re-letting costs, and discounts them monthly.</p>
         <p>The discount rate is calibrated per exit year (9, 10 and 11) so that the same building, fully let at market rent with staggered lease expiries, is worth its initial net operating income divided by the adjusted market yield; the exit value uses the same convention and the three exit years are averaged. Market value excludes purchaser's costs, so a core buyer paying market value earns the market return. Comparable prices are a plausibility check only. Missing evidence is treated as unfavourable. The maximum allowable offer includes the costs of the stated deal structure; a seeded simulation adds the probability of reaching the target return and the expected shortfall.</p>
         {% else %}
-        <p>This dossier applies the GRID Value Model (GRID = Geospatial Risk &amp; Investment Decisioning), developed by Pietro Martini (GT Global Estates &amp; Capital) and computed by the GRID Engine. The decision logic is TRI, VETO and MAO. A binary veto gate is checked first; if a knock-out criterion applies, no value is calculated. Otherwise the engine projects ten years of expected cash flows, including re-letting risk, and capitalises an exit value.</p>
+        <p>This dossier applies the GRID Value Model (GRID = Geospatial Risk &amp; Investment Decisioning), developed by Pietro Martini (GT Infrastructure &amp; Capital) and computed by the GRID Engine. The decision logic is TRI, VETO and MAO. A binary veto gate is checked first; if a knock-out criterion applies, no value is calculated. Otherwise the engine projects ten years of expected cash flows, including re-letting risk, and capitalises an exit value.</p>
         <p>The discount rate is calibrated so that the same asset, fully let at market rent with a market-typical lease, is worth its net operating income divided by the market yield; the market value indication therefore follows broker yield evidence and differs only where this asset's income differs. Market rent is capped at the prime rent in broker research. The maximum allowable offer is the highest price, including purchaser's costs, at which the target return of the stated strategy is still reached after a legal risk provision for title risk above the market-normal level. Location quality moves yields and re-letting probability; geopolitical risk enters only the downside scenario.</p>
         {% endif %}
         {% if ai_disclosure %}<p>{{ ai_disclosure }}</p>{% endif %}
       </div>
       <div class="col-label" style="margin-top:16px;">Decision Aid &amp; Limitation of Liability</div>
-      <div class="body-text"><p>This dossier is a decision aid based on information provided by the client and on public market data at the date of preparation. It is not a valuation under ANEVAR or RICS standards, not a legal or tax opinion and not investment advice, and it does not replace due diligence. All legal, cadastral, technical and tax points must be verified by qualified local professionals before any binding offer. To the extent permitted by law, GT Global Estates &amp; Capital accepts no liability for decisions based solely on this dossier. A purchase decision should be taken only after your own in-depth review and a personal consultation.</p></div>
+      <div class="body-text"><p>This dossier is a decision aid based on information provided by the client and on public market data at the date of preparation. It is not a valuation under ANEVAR or RICS standards, not a legal or tax opinion and not investment advice, and it does not replace due diligence. All legal, cadastral, technical and tax points must be verified by qualified local professionals before any binding offer. To the extent permitted by law, GT Infrastructure &amp; Capital accepts no liability for decisions based solely on this dossier. A purchase decision should be taken only after your own in-depth review and a personal consultation.</p></div>
       <div class="col-label" style="margin-top:16px;">Confidentiality</div>
-      <div class="body-text"><p>This document is confidential and intended solely for {{ client_name }}. Redistribution without written authorisation from GT Global Estates &amp; Capital is prohibited.</p></div>
+      <div class="body-text"><p>This document is confidential and intended solely for {{ client_name }}. Redistribution without written authorisation from GT Infrastructure &amp; Capital is prohibited.</p></div>
     </div>
     <div>
       {% if source_rows %}
@@ -451,7 +451,7 @@
       <div class="note" style="margin-top:10px;">{{ engine_version }} &middot; parameters {{ params_version }} &middot; analysis of {{ analysis_date }}, dossier of {{ date }}. {% if v4 %}Status “market” = broker research; “secondary” = published secondary source; “policy” = GT decision rule; “descriptive” = used only for the descriptive title index; “assumption” = model default without a published source. Verified and live values are not listed.{% else %}Status “market” = broker research; “manuscript” = earlier model parameter, not calibrated; “assumption” = model default.{% endif %}</div>
     </div>
   </div>
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page {{ pg_method }}</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital</span><span>Page {{ pg_method }}</span></div>
 </div>
 
 {# ═════════ PAGE 9 — CLIENT STATEMENTS ═════════ #}
@@ -460,12 +460,12 @@
   <div class="eyebrow">Appendix &middot; Source: Client</div>
   <h2 class="h-page">Client <em>Statements</em></h2>
   <div class="divider"></div>
-  <div class="note" style="margin-bottom:12px;">Answers given by the client in the GRID intake form. They are used as context and have not been verified by GT Global Estates &amp; Capital.</div>
+  <div class="note" style="margin-bottom:12px;">Answers given by the client in the GRID intake form. They are used as context and have not been verified by GT Infrastructure &amp; Capital.</div>
   <table class="data-table">
     {% for a in answers %}<tr><td style="width:46%;">{{ a.question }}</td><td style="text-align:left; padding-left:10px;">{{ a.answer }}</td></tr>{% endfor %}
   </table>
   {% if answers_more %}<div class="note" style="margin-top:8px;">+ {{ answers_more }} further answers, available on request.</div>{% endif %}
-  <div class="footer"><span>GT Global Estates &amp; Capital</span><span>Page {{ pg_last }}</span></div>
+  <div class="footer"><span>GT Infrastructure &amp; Capital</span><span>Page {{ pg_last }}</span></div>
 </div>
 {% endif %}
 
